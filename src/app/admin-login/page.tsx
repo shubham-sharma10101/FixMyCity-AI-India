@@ -4,6 +4,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+
 export default function AdminLogin() {
   const router = useRouter();
 
@@ -20,7 +22,7 @@ export default function AdminLogin() {
 
     try {
       const response = await fetch(
-        "http://localhost:5000/api/admin/login",
+        `${API}/api/admin/login`,
         {
           method: "POST",
           credentials: "include",

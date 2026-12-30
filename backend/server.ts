@@ -16,16 +16,23 @@ const adapter = new PrismaPg({
 const prisma = new PrismaClient({ adapter });
 const app = express();
 
-const PORT = 5000;
+const PORT = Number(process.env.PORT) || 5000;
+const isProduction = process.env.NODE_ENV === "production";
+const frontendUrl = process.env.FRONTEND_URL?.replace(/\/$/, "");
 const SESSION_DURATION = 8 * 60 * 60 * 1000;
 
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 const SESSION_SECRET = process.env.ADMIN_SESSION_SECRET;
 
+const allowedOrigins = new Set(
+  [frontendUrl, "http://localhost:3000", "http://127.0.0.1:3000"]
+    .filter((value): value is string => Boolean(value))
+);
+
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || /^http:\/\/localhost:\d+$/.test(origin)) {
+    if (!origin || allowedOrigins.has(origin)) {
       callback(null, true);
     } else {
       callback(new Error("Not allowed by CORS"));
@@ -51,7 +58,6 @@ const upload = multer({
     if (allowed.includes(file.mimetype)) {
       callback(null, true);
     } else {
-      callback(null, false);
       callback(new Error("Only JPG, PNG and WEBP images are allowed."));
     }
   },
@@ -213,8 +219,8 @@ app.post("/api/admin/login", (req, res) => {
 
   res.cookie("fixmycity_admin", token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    secure: isProduction,
+    sameSite: isProduction ? "none" : "lax",
     maxAge: SESSION_DURATION,
     path: "/",
   });
@@ -229,8 +235,8 @@ app.get("/api/admin/me", requireAdmin, (req, res) => {
 app.post("/api/admin/logout", (req, res) => {
   res.clearCookie("fixmycity_admin", {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    secure: isProduction,
+    sameSite: isProduction ? "none" : "lax",
     path: "/",
   });
 
@@ -275,7 +281,6 @@ function geocodeLocation(
       url.searchParams.set("format", "jsonv2");
       url.searchParams.set("limit", "1");
 
-      // LOCATION NORMALIZATION
       const cleanedLocation = location
         .replace(/,/g, ", ")
         .replace(/\s+/g, " ")
@@ -284,7 +289,6 @@ function geocodeLocation(
       let normalizedLocation = cleanedLocation
         .replace(/\bgujrat\b/gi, "Gujarat");
 
-      // Correct Surat and Gujarat order
       if (
         /\bsurat\b/i.test(normalizedLocation) &&
         /\bgujarat\b/i.test(normalizedLocation)
@@ -293,7 +297,6 @@ function geocodeLocation(
       }
 
       const searchQuery = `${normalizedLocation}, India`;
-
       url.searchParams.set("q", searchQuery);
 
       console.log("Original location:", location);
@@ -341,7 +344,6 @@ function geocodeLocation(
       }
 
       const coordinates = { latitude, longitude };
-
       geocodeCache.set(key, coordinates);
 
       console.log("Location found:", coordinates);
@@ -662,7 +664,6 @@ Rules:
 `;
 
       const result = await generateGeminiContent(ai, prompt);
-
       const responseText = result.text?.trim();
 
       if (!responseText) {
@@ -685,11 +686,7 @@ Rules:
         "Other",
       ];
 
-      const allowedPriorities = [
-        "High",
-        "Medium",
-        "Low",
-      ];
+      const allowedPriorities = ["High", "Medium", "Low"];
 
       if (
         !allowedCategories.includes(analysis.suggestedCategory) ||
@@ -757,6 +754,6 @@ if (!ADMIN_USERNAME || !ADMIN_PASSWORD || !SESSION_SECRET) {
   process.exit(1);
 }
 
-app.listen(PORT, () => {
-  console.log(`Backend running at http://localhost:${PORT}`);
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`Backend running on port ${PORT}`);
 });

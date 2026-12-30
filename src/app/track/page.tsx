@@ -3,6 +3,8 @@
 
 import { useState } from "react";
 
+const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+
 type Complaint = {
   id: number;
   category: string;
@@ -36,7 +38,7 @@ export default function TrackComplaint() {
 
     try {
       const response = await fetch(
-        `http://localhost:5000/api/track/${encodeURIComponent(id)}`
+        `${API}/api/track/${encodeURIComponent(id)}`
       );
 
       const data = await response.json();

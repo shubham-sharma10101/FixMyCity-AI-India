@@ -3,6 +3,8 @@
 
 import { useState } from "react";
 
+const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+
 export default function Home() {
   const [category, setCategory] = useState("");
   const [description, setDescription] = useState("");
@@ -31,13 +33,10 @@ export default function Home() {
         formData.append("photo", photo);
       }
 
-      const response = await fetch(
-        "http://localhost:5000/api/complaints",
-        {
-          method: "POST",
-          body: formData,
-        }
-      );
+      const response = await fetch(`${API}/api/complaints`, {
+        method: "POST",
+        body: formData,
+      });
 
       const raw = await response.text();
       console.log("Response status:", response.status);
@@ -93,7 +92,6 @@ export default function Home() {
         <div className="flex gap-6 items-center">
           <a href="#features">Features</a>
           <a href="#about">About</a>
-
           <a
             href="/complaints"
             className="bg-blue-700 text-white px-5 py-2 rounded-lg"
@@ -126,7 +124,6 @@ export default function Home() {
             Report an Issue
           </a>
 
-          {/* Updated tracking route */}
           <a
             href="/track"
             className="border border-slate-300 px-7 py-3 rounded-lg"
